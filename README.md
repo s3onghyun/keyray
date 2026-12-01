@@ -20,8 +20,13 @@ Requires macOS 14 or later on Apple Silicon. Speaks English, 日本語, 한국�
 - **Homebrew:**
 
   ```sh
-  brew trust s3onghyun/tap && brew install --cask s3onghyun/tap/keyray
+  brew trust s3onghyun/tap        # once (Homebrew 6.0+)
+  brew install --cask s3onghyun/tap/keyray
   ```
+
+  Upgrade with `brew upgrade --cask s3onghyun/tap/keyray`. Since Homebrew 6.0, non-official taps
+  must be trusted. If you installed before that, run `brew trust s3onghyun/tap` once; otherwise
+  `brew upgrade` silently skips this app and `brew upgrade --cask keyray` fails with "untrusted tap".
 
 Keyray lives in the menu bar (no Dock icon). Choose a keycap mode in its menu to start showing keys.
 
@@ -82,7 +87,17 @@ its own. Hotaru, the firefly mascot, is drawn in Swift code and is MIT like the 
 - **에이전트 알림:** Playwright·Claude Code·Codex 같은 에이전트가 `keyray show`/`keyray caption`,
   `keyray://` URL, MCP로 키와 설명을 보내면 🤖 배지와 함께 표시됩니다. 사람이 친 키와 구분됩니다.
 - **설치:** [Releases](https://github.com/s3onghyun/keyray/releases/latest)의 공증된 DMG, 또는
-  `brew trust s3onghyun/tap && brew install --cask s3onghyun/tap/keyray`. macOS 14 이상, Apple Silicon.
+  Homebrew. macOS 14 이상, Apple Silicon.
+
+  ```sh
+  brew trust s3onghyun/tap        # once (Homebrew 6.0+)
+  brew install --cask s3onghyun/tap/keyray
+  ```
+
+- **업그레이드:** `brew upgrade --cask s3onghyun/tap/keyray`. Homebrew 6.0 부터 Homebrew 공식이 아닌
+  tap 은 trust 해야 쓸 수 있습니다. 그 전에 설치했다면 한 번만 `brew trust s3onghyun/tap` 을
+  실행하세요. 하지 않으면 `brew upgrade` 는 이 앱을 말없이 건너뛰고, `brew upgrade --cask keyray` 는
+  "untrusted tap" 에러를 냅니다.
 - **언어:** 영어, 일본어, 한국어, 중국어 간체. macOS 언어 설정을 따릅니다.
 - **권한:** 내가 치는 키를 보여 줄 때만 **입력 모니터링**이 필요합니다(듣기 전용, 저장·전송 없음,
   암호 입력은 macOS가 가림). **손쉬운 사용** 권한은 Keyray가 요구하지 않습니다. 에이전트가
