@@ -67,10 +67,15 @@ carries only that window, so the overlays are not in it. See [Screen sharing](#s
 **Is anything sent anywhere?** No. Keyray has no network code; agents reach it through a per-user
 distributed notification or Launch Services on the same Mac.
 
-**Mac App Store?** Not yet. For now the notarized download and Homebrew above are the way to get it.
+**Mac App Store?** Yes. The App Store edition is free, with no in-app purchase, and it is the
+same app (`com.s3onghyun.keyray`). The notarized GitHub DMG and the Homebrew cask stay as they
+are. Both editions install as `/Applications/Keyray.app`, so only one can be installed at a time.
+Apple re-signs the App Store build, so after you switch from the GitHub build macOS can ask you
+to allow Input Monitoring again. Privacy policy: [PRIVACY.md](PRIVACY.md).
 
-**Intel Macs?** Not yet; the release is Apple Silicon only. Building from source on Intel should
-work (see [Build](#build)), untested.
+**Intel Macs?** The GitHub and Homebrew releases are Apple Silicon only. The Mac App Store build
+is universal (Apple Silicon and Intel). Building the GitHub configuration from source on Intel
+should work (see [Build](#build)); that configuration is untested on Intel.
 
 ## License
 
@@ -87,7 +92,11 @@ its own. Hotaru, the firefly mascot, is drawn in Swift code and is MIT like the 
 - **에이전트 알림:** Playwright·Claude Code·Codex 같은 에이전트가 `keyray show`/`keyray caption`,
   `keyray://` URL, MCP로 키와 설명을 보내면 🤖 배지와 함께 표시됩니다. 사람이 친 키와 구분됩니다.
 - **설치:** [Releases](https://github.com/s3onghyun/keyray/releases/latest)의 공증된 DMG, 또는
-  Homebrew. macOS 14 이상, Apple Silicon.
+  Homebrew. macOS 14 이상, Apple Silicon. Mac App Store 판도 같은 앱이며 무료이고 인앱 결제는
+  없습니다. 두 판 모두 `/Applications/Keyray.app`에 설치되므로 한 번에 하나만 둘 수 있습니다.
+  App Store 판은 Apple이 다시 서명하므로, GitHub 판에서 옮기면 입력 모니터링을 다시 허용해야
+  할 수 있습니다. 개인정보 처리방침은 [PRIVACY.md](PRIVACY.md)입니다. GitHub DMG와 Homebrew는
+  그대로입니다.
 
   ```sh
   brew trust s3onghyun/tap        # once (Homebrew 6.0+)
@@ -311,7 +320,11 @@ codesign -dvv --entitlements - build/Keyray.app   # flags=0x10002(adhoc,runtime)
 An ad hoc build has a new code identity on every rebuild, so macOS drops its Input Monitoring
 grant. For an install that keeps the grant across updates, `scripts/release.sh` signs with
 Developer ID (secure timestamp, hardened runtime), notarizes with `notarytool` using an App Store
-Connect API key, staples the ticket and checks `spctl` reports `source=Notarized Developer ID`:
+Connect API key, staples the ticket and checks `spctl` reports `source=Notarized Developer ID`.
+That is the GitHub and Homebrew build. `scripts/appstore.sh` is the other path: a universal
+binary, `Apple Distribution` signature, `Resources/Keyray-AppStore.entitlements`, an embedded
+provisioning profile, and a `productbuild` `.pkg`. It does not notarize, and it does not replace
+`scripts/release.sh`:
 
 ```sh
 NOTARY_ISSUER=<issuer id> scripts/release.sh   # -> build/Keyray.app, build/Keyray-<version>.zip

@@ -6,6 +6,9 @@ import UniformTypeIdentifiers
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    /// `PRIVACY.md` at the commit that added it. A blob URL keeps working after the release branch is deleted.
+    static let privacyPolicyURL = URL(string: "https://github.com/s3onghyun/keyray/blob/0618710d75c9b99bd388416d534d693bd9550dcd/PRIVACY.md")!
+
     private let store = SettingsStore()
     private var overlay: OverlayController!
     private var keycaps: KeycapHUD!
@@ -481,6 +484,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         menu.addItem(item("Screen sharing tips…") { $0.showSharingTips() })
         menu.addItem(item("Settings…", key: ",") { $0.showSettings() })
+        menu.addItem(item("Privacy Policy") { _ in NSWorkspace.shared.open(Self.privacyPolicyURL) })
         menu.addItem(.separator())
         menu.addItem(item("Quit Keyray", key: "q") { _ in NSApp.terminate(nil) })
     }
