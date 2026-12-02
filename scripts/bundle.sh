@@ -6,6 +6,9 @@
 #   SIGN_IDENTITY      codesign identity (default "-", ad hoc); a real identity also gets a secure
 #                      timestamp (notarization needs one). scripts/release.sh sets it.
 #   SIGN_KEYCHAIN      keychain that holds SIGN_IDENTITY (default: the search list)
+#   ENTITLEMENTS       entitlements plist (default Resources/Keyray.entitlements).
+#                      scripts/appstore.sh points this at Resources/Keyray-AppStore.entitlements.
+#   PROVISION_PROFILE  if set, copied to Contents/embedded.provisionprofile before signing
 #   BUNDLE_IDENTIFIER  bundle id (default com.s3onghyun.keyray)
 #   ARCHS              arm64 (default), x86_64 or universal
 #   SWIFT_BUILD_FLAGS  extra `swift build` flags, e.g. "--build-system native"
@@ -54,6 +57,29 @@ sdk=${SDKROOT:-$(xcrun --sdk macosx --show-sdk-path)}
 sdk_version=$(plutil -extract ProductVersion raw "$sdk/System/Library/CoreServices/SystemVersion.plist")
 sdk_build=$(plutil -extract ProductBuildVersion raw "$sdk/System/Library/CoreServices/SystemVersion.plist")
 
+# Xcode writes DTXcode as major*100 + minor*10 (16.4 -> 1640, 27.2 -> 2720). Absent when
+# xcodebuild is not available; App Store upload validation wants these keys when it can get them.
+xcode_version_text=$(xcodebuild -version 2>/dev/null || true)
+xcode_marketing=$(printf '%s\n' "$xcode_version_text" | awk 'NR==1 { print $2 }')
+xcode_build=$(printf '%s\n' "$xcode_version_text" | awk 'NR==2 { print $3 }')
+dtx_plist=""
+case $xcode_marketing in
+  *.*)
+    major=${xcode_marketing%%.*}
+    rest=${xcode_marketing#*.}
+    minor=${rest%%.*}
+    case $major$minor in
+      *[!0-9]*) ;;
+      *)
+        dtx=$((major * 100 + minor * 10))
+        dtx_plist="  <key>DTXcode</key><string>$dtx</string>
+  <key>DTXcodeBuild</key><string>$xcode_build</string>
+"
+        ;;
+    esac
+    ;;
+esac
+
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -77,6 +103,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>DTPlatformVersion</key><string>$sdk_version</string>
   <key>DTSDKName</key><string>macosx$sdk_version</string>
   <key>DTSDKBuild</key><string>$sdk_build</string>
+$dtx_plist  <key>ITSAppUsesNonExemptEncryption</key><false/>
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
@@ -88,8 +115,12 @@ plutil -lint "$app/Contents/Info.plist" >/dev/null
 
 timestamp=--timestamp
 [ "$sign_identity" = - ] && timestamp=--timestamp=none
+entitlements=${ENTITLEMENTS:-$root/Resources/Keyray.entitlements}
+if [ -n "${PROVISION_PROFILE:-}" ]; then
+  cp "$PROVISION_PROFILE" "$app/Contents/embedded.provisionprofile"
+fi
 xattr -cr "$app"
 codesign --force "$timestamp" --options runtime --sign "$sign_identity" \
-  ${SIGN_KEYCHAIN:+--keychain "$SIGN_KEYCHAIN"} --entitlements "$root/Resources/Keyray.entitlements" "$app"
+  ${SIGN_KEYCHAIN:+--keychain "$SIGN_KEYCHAIN"} --entitlements "$entitlements" "$app"
 codesign --verify --strict "$app"
 printf '%s\n' "$app"
